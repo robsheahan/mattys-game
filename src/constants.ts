@@ -1,5 +1,8 @@
 // ── All tunable numbers in one place ──
 
+// Textures are generated at this multiplier for sharper graphics
+export const TEX_SCALE = 3;
+
 export const GAME = {
   WIDTH: 800,
   HEIGHT: 600,
@@ -8,13 +11,16 @@ export const GAME = {
 };
 
 export const PLAYER = {
-  WIDTH: 36,
+  WIDTH: 56,
   HEIGHT: 56,
-  SPEED: 300,
-  Y: GAME.GROUND_Y - 28,  // feet on ground
-  AIM_LINE_LENGTH: 80,
+  SPEED: 250,
+  Y: GAME.GROUND_Y,       // bottom-anchored — wheels on ground
   AIM_LINE_COLOR: 0x00ffff,
-  AIM_LINE_ALPHA: 0.5,
+  AIM_LINE_ALPHA: 0.4,
+  // Hand position offsets from sprite origin (hose pivot point)
+  HAND_DX: 25,
+  HAND_DY: -12,
+  HOSE_LENGTH: 35,   // pixels from hand to nozzle tip
 };
 
 export const WATER = {
@@ -22,7 +28,7 @@ export const WATER = {
   SPEED: 700,
   GRAVITY_Y: 80,        // gentle arc
   MAX_ALIVE: 3000,       // ms before auto-destroy
-  FIRE_RATE: 150,        // ms between shots
+  FIRE_RATE: 90,         // ms between shots (firehose rate)
 };
 
 export const FIRE = {
@@ -30,42 +36,36 @@ export const FIRE = {
   HEIGHT: 32,
   MIN_SPEED: 30,
   MAX_SPEED: 55,
-  SPAWN_INTERVAL: 1800,  // base for level 1 (slow, few)
   SPAWN_VARIANCE: 300,
   MARGIN: 60,
   SWAY_AMOUNT: 0.3,
 };
 
 // 10 levels — each one harder
-export const LEVELS = {
-  TOTAL: 10,
-  KILLS_PER_LEVEL: 15,    // advance every 15 kills
-  // Speed multiplier: level 1 = 1.0, level 10 = 2.5
-  speedMult: (level: number) => 1 + (level - 1) * 0.17,
-  // Spawn interval: level 1 = 1800ms, level 10 = 400ms
-  spawnInterval: (level: number) => 1800 - (level - 1) * 155,
-  // Spawn variance shrinks so later levels are more relentless
-  spawnVariance: (level: number) => 300 - (level - 1) * 20,
-};
+export const LEVELS: {
+  embers: number;
+  speedMult: number;
+  spawnInterval: number;
+}[] = [
+  { embers: 5,  speedMult: 1.0,  spawnInterval: 1800 },
+  { embers: 8,  speedMult: 1.15, spawnInterval: 1600 },
+  { embers: 12, speedMult: 1.3,  spawnInterval: 1400 },
+  { embers: 16, speedMult: 1.45, spawnInterval: 1200 },
+  { embers: 21, speedMult: 1.6,  spawnInterval: 1050 },
+  { embers: 27, speedMult: 1.75, spawnInterval: 900  },
+  { embers: 33, speedMult: 1.9,  spawnInterval: 750  },
+  { embers: 40, speedMult: 2.05, spawnInterval: 620  },
+  { embers: 48, speedMult: 2.2,  spawnInterval: 500  },
+  { embers: 57, speedMult: 2.5,  spawnInterval: 400  },
+];
 
-export const TOKEN = {
-  RADIUS: 8,
-  GRAVITY_Y: 200,
-  BOUNCE: 0.4,
-  BASE_COUNT: 1,          // tokens per normal kill
-  CRIT_MULTIPLIER: 10,    // tokens on crit
-  CRIT_CHANCE: 0.10,      // 10%
-  COLLECT_Y: GAME.GROUND_Y - 5,  // auto-collect near ground
-};
-
-export const COMBO = {
-  DECAY_TIME: 2000,       // ms before combo resets
-  MULTIPLIER_PER: 0.5,    // score = base × (1 + combo × this)
-};
-
-export const EVOLUTION = {
-  TIER_1_GOAL: 500,       // tokens to reach Tier 2
-  BAR_SEGMENTS: 10,
+// Firehose weapon stats (fixed — no upgrades)
+export const FIREHOSE = {
+  SPREAD_COUNT: 1,
+  SPREAD_ANGLE: 0,
+  SPEED_MULT: 1.3,
+  WATER_TEXTURE: 'water_hose',
+  PLAYER_TEXTURE: 'player_hose',
 };
 
 export const JUICE = {
@@ -79,10 +79,6 @@ export const JUICE = {
   SQUASH_DURATION: 60,
 };
 
-export const SCORE = {
-  BASE_PER_KILL: 10,
-};
-
 export const COLORS = {
   SKY_TOP: 0x1a1a2e,
   SKY_BOTTOM: 0x16213e,
@@ -93,11 +89,5 @@ export const COLORS = {
   WATER: 0x00ccff,
   FIRE_OUTER: 0xff6600,
   FIRE_INNER: 0xffcc00,
-  TOKEN: 0xffd700,
-  TOKEN_SHINE: 0xffec80,
   STEAM: 0xcccccc,
-  COMBO_TEXT: 0xff4444,
-  BAR_BG: 0x333333,
-  BAR_FILL_LOW: 0xff8800,
-  BAR_FILL_HIGH: 0xffd700,
 };

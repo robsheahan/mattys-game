@@ -28,11 +28,14 @@ export class JuiceManager {
     });
   }
 
-  squashStretch(target: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image) {
+  squashStretch(target: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image, baseScale: number = 1) {
+    // Kill any in-flight squash tween so rapid fire doesn't drift scale
+    this.scene.tweens.killTweensOf(target);
+    target.setScale(baseScale);
     this.scene.tweens.add({
       targets: target,
-      scaleX: JUICE.SQUASH_SCALE,
-      scaleY: JUICE.STRETCH_SCALE,
+      scaleX: baseScale * JUICE.SQUASH_SCALE,
+      scaleY: baseScale * JUICE.STRETCH_SCALE,
       duration: JUICE.SQUASH_DURATION,
       yoyo: true,
       ease: 'Bounce.easeOut',

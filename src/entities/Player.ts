@@ -1,23 +1,29 @@
 import Phaser from 'phaser';
-import { GAME, PLAYER } from '../constants';
+import { GAME, PLAYER, TEX_SCALE } from '../constants';
 
 export class Player {
   sprite: Phaser.Physics.Arcade.Sprite;
-  aimLine: Phaser.GameObjects.Graphics;
+  private hoseGraphics: Phaser.GameObjects.Graphics;
   private scene: Phaser.Scene;
   aimAngle: number = -Math.PI / 2; // default: straight up
+
+  // Nozzle tip in world coords — updated each frame
+  nozzleX: number = 0;
+  nozzleY: number = 0;
 
   constructor(scene: Phaser.Scene, texture: string = 'player') {
     this.scene = scene;
 
     this.sprite = scene.physics.add.sprite(GAME.WIDTH / 2, PLAYER.Y, texture);
-    // Origin shifted left so the body (not gun) is centered
-    this.sprite.setOrigin(0.32, 0.5);
+    this.sprite.setScale(1 / TEX_SCALE);
+    // Origin: 0.3 horizontally (truck body centered), 1.0 vertically (wheels on ground)
+    this.sprite.setOrigin(0.3, 1.0);
     this.sprite.setCollideWorldBounds(true);
-    this.sprite.body!.setSize(PLAYER.WIDTH, PLAYER.HEIGHT);
-    this.sprite.body!.setOffset(2, 0);
+    this.sprite.body!.setSize(PLAYER.WIDTH * TEX_SCALE, PLAYER.HEIGHT * TEX_SCALE);
+    this.sprite.body!.setOffset(0, 0);
 
-    this.aimLine = scene.add.graphics();
+    this.hoseGraphics = scene.add.graphics();
+    this.hoseGraphics.setDepth(10);
   }
 
   update() {
@@ -45,26 +51,68 @@ export class Player {
       this.aimAngle = this.aimAngle < Math.PI / 2 ? 0 : Math.PI;
     }
 
-    // Draw aim line from the gun nozzle
-    this.aimLine.clear();
-    this.aimLine.lineStyle(2, PLAYER.AIM_LINE_COLOR, PLAYER.AIM_LINE_ALPHA);
-    const startX = this.sprite.x + 26;
-    const startY = this.sprite.y - 5;
-    const endX = startX + Math.cos(this.aimAngle) * PLAYER.AIM_LINE_LENGTH;
-    const endY = startY + Math.sin(this.aimAngle) * PLAYER.AIM_LINE_LENGTH;
-    this.aimLine.beginPath();
-    this.aimLine.moveTo(startX, startY);
-    this.aimLine.lineTo(endX, endY);
-    this.aimLine.strokePath();
+    // Hand anchor point (where hose exits the firefighter's grip)
+    const handX = this.sprite.x + PLAYER.HAND_DX;
+    const handY = this.sprite.y + PLAYER.HAND_DY;
 
-    // Dotted extension
-    const dotLen = 30;
-    for (let i = 0; i < 3; i++) {
-      const t = PLAYER.AIM_LINE_LENGTH + 10 + i * 12;
-      const dx = startX + Math.cos(this.aimAngle) * t;
-      const dy = startY + Math.sin(this.aimAngle) * t;
-      this.aimLine.fillStyle(PLAYER.AIM_LINE_COLOR, 0.3 - i * 0.08);
-      this.aimLine.fillCircle(dx, dy, 2);
+    const cos = Math.cos(this.aimAngle);
+    const sin = Math.sin(this.aimAngle);
+
+    // Coupling point (where hose meets nozzle)
+    const couplingDist = PLAYER.HOSE_LENGTH - 10;
+    const couplingX = handX + cos * couplingDist;
+    const couplingY = handY + sin * couplingDist;
+
+    // Nozzle tip
+    this.nozzleX = handX + cos * PLAYER.HOSE_LENGTH;
+    this.nozzleY = handY + sin * PLAYER.HOSE_LENGTH;
+
+    // ── Draw hose ──
+    this.hoseGraphics.clear();
+
+    // Main hose (thick red rubber)
+    this.hoseGraphics.lineStyle(5, 0xcc3333);
+    this.hoseGraphics.beginPath();
+    this.hoseGraphics.moveTo(handX, handY);
+    this.hoseGraphics.lineTo(couplingX, couplingY);
+    this.hoseGraphics.strokePath();
+
+    // Darker depth stripe on hose
+    this.hoseGraphics.lineStyle(1.5, 0x991111);
+    this.hoseGraphics.beginPath();
+    this.hoseGraphics.moveTo(handX + sin * 2, handY - cos * 2);
+    this.hoseGraphics.lineTo(couplingX + sin * 2, couplingY - cos * 2);
+    this.hoseGraphics.strokePath();
+
+    // Brass coupling
+    this.hoseGraphics.fillStyle(0xccaa44);
+    this.hoseGraphics.fillCircle(couplingX, couplingY, 3.5);
+
+    // Nozzle body (silver)
+    this.hoseGraphics.lineStyle(4, 0xcccccc);
+    this.hoseGraphics.beginPath();
+    this.hoseGraphics.moveTo(couplingX, couplingY);
+    this.hoseGraphics.lineTo(this.nozzleX, this.nozzleY);
+    this.hoseGraphics.strokePath();
+
+    // Nozzle highlight
+    this.hoseGraphics.lineStyle(1.5, 0xeeeeee, 0.5);
+    this.hoseGraphics.beginPath();
+    this.hoseGraphics.moveTo(couplingX - sin * 1.5, couplingY + cos * 1.5);
+    this.hoseGraphics.lineTo(this.nozzleX - sin * 1.5, this.nozzleY + cos * 1.5);
+    this.hoseGraphics.strokePath();
+
+    // Nozzle opening
+    this.hoseGraphics.fillStyle(0x333333);
+    this.hoseGraphics.fillCircle(this.nozzleX, this.nozzleY, 2.5);
+
+    // ── Aim dots past nozzle tip ──
+    for (let i = 0; i < 4; i++) {
+      const t = 12 + i * 14;
+      const dx = this.nozzleX + cos * t;
+      const dy = this.nozzleY + sin * t;
+      this.hoseGraphics.fillStyle(PLAYER.AIM_LINE_COLOR, 0.35 - i * 0.07);
+      this.hoseGraphics.fillCircle(dx, dy, 2);
     }
   }
 }

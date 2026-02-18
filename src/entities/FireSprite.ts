@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME, FIRE } from '../constants';
+import { GAME, FIRE, TEX_SCALE } from '../constants';
 
 export class FireSprite extends Phaser.Physics.Arcade.Sprite {
   private swayOffset: number;
@@ -8,6 +8,7 @@ export class FireSprite extends Phaser.Physics.Arcade.Sprite {
 
   constructor(scene: Phaser.Scene, x: number, y: number) {
     super(scene, x, y, 'fire');
+    this.setScale(1 / TEX_SCALE);
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
@@ -17,13 +18,14 @@ export class FireSprite extends Phaser.Physics.Arcade.Sprite {
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setVelocityY(speed);
     body.setAllowGravity(false);
-    body.setCircle(10, 4, 4);
+    body.setCircle(10 * TEX_SCALE, 4 * TEX_SCALE, 4 * TEX_SCALE);
 
+    const s = 1 / TEX_SCALE;
     // Gentle pulsing glow
     scene.tweens.add({
       targets: this,
-      scaleX: { from: 0.85, to: 1.1 },
-      scaleY: { from: 1.1, to: 0.85 },
+      scaleX: { from: 0.85 * s, to: 1.1 * s },
+      scaleY: { from: 1.1 * s, to: 0.85 * s },
       duration: 400 + Math.random() * 400,
       yoyo: true,
       repeat: -1,

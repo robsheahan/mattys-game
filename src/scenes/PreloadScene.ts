@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME, COLORS } from '../constants';
+import { GAME, COLORS, LEVELS, TEX_SCALE } from '../constants';
 import { loadSave } from '../save';
 
 export class PreloadScene extends Phaser.Scene {
@@ -23,7 +23,7 @@ export class PreloadScene extends Phaser.Scene {
       const fx = Phaser.Math.Between(30, GAME.WIDTH - 30);
       const fy = Phaser.Math.Between(-40, GAME.HEIGHT + 40);
       const fire = this.add.image(fx, fy, 'fire')
-        .setScale(0.6 + Math.random() * 1.2)
+        .setScale((0.6 + Math.random() * 1.2) / TEX_SCALE)
         .setAlpha(0.15 + Math.random() * 0.2);
       this.fires.push(fire);
 
@@ -38,13 +38,10 @@ export class PreloadScene extends Phaser.Scene {
       });
     }
 
-    // Ground strip
-    bg.fillStyle(COLORS.GROUND, 0.5);
-    bg.fillRect(0, GAME.GROUND_Y, GAME.WIDTH, GAME.GROUND_HEIGHT);
 
     // ── Title ──
-    const title = this.add.text(cx, 100, 'FIRE EVOLUTION', {
-      fontSize: '56px',
+    const title = this.add.text(cx, 100, 'EMBER ATTACK', {
+      fontSize: '52px',
       fontFamily: 'Arial Black, Arial',
       color: '#ff6600',
       stroke: '#000',
@@ -52,8 +49,8 @@ export class PreloadScene extends Phaser.Scene {
     }).setOrigin(0.5).setAlpha(0);
 
     // Title glow
-    const titleGlow = this.add.text(cx, 100, 'FIRE EVOLUTION', {
-      fontSize: '56px',
+    const titleGlow = this.add.text(cx, 100, 'EMBER ATTACK', {
+      fontSize: '52px',
       fontFamily: 'Arial Black, Arial',
       color: '#ffaa00',
       stroke: '#ff6600',
@@ -79,29 +76,8 @@ export class PreloadScene extends Phaser.Scene {
       ease: 'Back.easeOut',
     });
 
-    // Flanking fires next to title
-    const fireLeft = this.add.image(cx - 200, 110, 'fire').setScale(2.5).setAlpha(0);
-    const fireRight = this.add.image(cx + 200, 110, 'fire').setScale(2.5).setAlpha(0).setFlipX(true);
-
-    this.tweens.add({
-      targets: [fireLeft, fireRight],
-      alpha: 0.8,
-      duration: 600,
-      delay: 400,
-    });
-
-    this.tweens.add({
-      targets: [fireLeft, fireRight],
-      scaleX: 2.8,
-      scaleY: 2.2,
-      duration: 350,
-      yoyo: true,
-      repeat: -1,
-      delay: 500,
-    });
-
     // ── Subtitle ──
-    this.add.text(cx, 170, 'Tier 1: Kid with Water Pistol', {
+    this.add.text(cx, 170, '10 Levels  -  Extinguish Every Ember!', {
       fontSize: '18px',
       fontFamily: 'Arial',
       color: '#ffcc00',
@@ -109,8 +85,8 @@ export class PreloadScene extends Phaser.Scene {
       strokeThickness: 3,
     }).setOrigin(0.5).setAlpha(0.8);
 
-    // ── Kid character preview ──
-    const kid = this.add.image(cx, 310, 'player').setScale(3).setAlpha(0);
+    // ── Firetruck character preview ──
+    const kid = this.add.image(cx, 310, 'player_hose').setScale(2.5 / TEX_SCALE).setAlpha(0);
     this.tweens.add({
       targets: kid,
       alpha: 1,
@@ -130,43 +106,42 @@ export class PreloadScene extends Phaser.Scene {
       ease: 'Sine.easeInOut',
     });
 
-    // ── Token count ──
+    // ── Best level ──
     const save = loadSave();
-    this.add.text(cx, 380, `Tokens: ${save.tokens}`, {
-      fontSize: '16px',
-      fontFamily: 'Arial',
-      color: '#ffd700',
-      stroke: '#000',
-      strokeThickness: 2,
-    }).setOrigin(0.5);
+    if (save.highestLevel > 0) {
+      this.add.text(cx, 370, `Best: Level ${save.highestLevel}`, {
+        fontSize: '16px',
+        fontFamily: 'Arial',
+        color: '#ffd700',
+        stroke: '#000',
+        strokeThickness: 2,
+      }).setOrigin(0.5);
+    }
 
-    // ── Buttons row ──
-    const btnW = 160;
-    const btnH = 50;
+    // ── Play button (centered) ──
+    const btnW = 200;
+    const btnH = 55;
     const btnY = 420;
-    const gap = 20;
 
-    // Play button (left)
-    const playX = cx - btnW / 2 - gap / 2;
     const playBg = this.add.graphics();
-    this.drawButton(playBg, playX, btnY, btnW, btnH, false);
+    this.drawButton(playBg, cx, btnY, btnW, btnH, false);
 
-    const playText = this.add.text(playX, btnY, 'PLAY', {
-      fontSize: '28px',
+    const playText = this.add.text(cx, btnY, 'PLAY', {
+      fontSize: '32px',
       fontFamily: 'Arial Black, Arial',
       color: '#ffffff',
       stroke: '#000',
       strokeThickness: 4,
     }).setOrigin(0.5);
 
-    const playZone = this.add.zone(playX, btnY, btnW, btnH).setInteractive({ useHandCursor: true });
+    const playZone = this.add.zone(cx, btnY, btnW, btnH).setInteractive({ useHandCursor: true });
 
     playZone.on('pointerover', () => {
-      this.drawButton(playBg, playX, btnY, btnW, btnH, true);
+      this.drawButton(playBg, cx, btnY, btnW, btnH, true);
       playText.setScale(1.05);
     });
     playZone.on('pointerout', () => {
-      this.drawButton(playBg, playX, btnY, btnW, btnH, false);
+      this.drawButton(playBg, cx, btnY, btnW, btnH, false);
       playText.setScale(1);
     });
     playZone.on('pointerdown', () => {
@@ -185,35 +160,6 @@ export class PreloadScene extends Phaser.Scene {
       delay: 1000,
     });
 
-    // Shop button (right)
-    const shopX = cx + btnW / 2 + gap / 2;
-    const shopBg = this.add.graphics();
-    this.drawShopButton(shopBg, shopX, btnY, btnW, btnH, false);
-
-    const shopText = this.add.text(shopX, btnY, 'SHOP', {
-      fontSize: '28px',
-      fontFamily: 'Arial Black, Arial',
-      color: '#ffffff',
-      stroke: '#000',
-      strokeThickness: 4,
-    }).setOrigin(0.5);
-
-    const shopZone = this.add.zone(shopX, btnY, btnW, btnH).setInteractive({ useHandCursor: true });
-
-    shopZone.on('pointerover', () => {
-      this.drawShopButton(shopBg, shopX, btnY, btnW, btnH, true);
-      shopText.setScale(1.05);
-    });
-    shopZone.on('pointerout', () => {
-      this.drawShopButton(shopBg, shopX, btnY, btnW, btnH, false);
-      shopText.setScale(1);
-    });
-    shopZone.on('pointerdown', () => {
-      this.cameras.main.fade(200, 0, 0, 0, false, (_cam: any, progress: number) => {
-        if (progress >= 1) this.scene.start('Shop');
-      });
-    });
-
     // ── Controls ──
     const controlsY = 500;
 
@@ -228,7 +174,7 @@ export class PreloadScene extends Phaser.Scene {
     const controls = [
       ['A / D  or  Arrow Keys', 'Move'],
       ['Mouse', 'Aim'],
-      ['Click / Hold', 'Shoot'],
+      ['Click / Space', 'Shoot'],
     ];
 
     controls.forEach(([key, action], i) => {
@@ -280,26 +226,6 @@ export class PreloadScene extends Phaser.Scene {
 
     // Border
     g.lineStyle(2, hover ? 0xffaa00 : 0xff8800);
-    g.strokeRoundedRect(x, y, w, h, 10);
-  }
-
-  private drawShopButton(g: Phaser.GameObjects.Graphics, cx: number, cy: number, w: number, h: number, hover: boolean) {
-    g.clear();
-    const x = cx - w / 2;
-    const y = cy - h / 2;
-
-    if (hover) {
-      g.fillStyle(0xffcc00, 0.3);
-      g.fillRoundedRect(x - 4, y - 4, w + 8, h + 8, 14);
-    }
-
-    g.fillStyle(hover ? 0xddaa00 : 0xbb8800);
-    g.fillRoundedRect(x, y, w, h, 10);
-
-    g.fillStyle(0xffffff, hover ? 0.2 : 0.1);
-    g.fillRoundedRect(x + 4, y + 2, w - 8, h / 3, { tl: 8, tr: 8, bl: 0, br: 0 });
-
-    g.lineStyle(2, hover ? 0xffdd44 : 0xddaa00);
     g.strokeRoundedRect(x, y, w, h, 10);
   }
 }
